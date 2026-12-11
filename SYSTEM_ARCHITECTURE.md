@@ -48,6 +48,7 @@
 | Frontend | Blade + Bootstrap + JS (or a lightweight SPA layer if preferred) | Keep consistent with Laravel conventions |
 | ML Service | Python (scikit-learn / XGBoost) | Runs as a separate service, exposed via internal API — see §5.3 |
 | Charts/Reporting | Chart.js | |
+| PDF statements | `barryvdh/laravel-dompdf` ^3.1 (dompdf 3.1) | Pure PHP, no system binaries; remote files, PHP and JavaScript in templates switched off |
 | Auth | Laravel built-in auth + role-based access control (Admin, Loan Officer, Member-facing views if needed) | |
 | Hosting | VPS / cloud (TBD) | |
 
@@ -168,6 +169,15 @@ Build in this order. Each module should be functional and demoable before moving
   3. The script runs the migrations in that database, creates its own sample SACCOs (license `CONC-...`), and refuses to run if the database holds anything else. Exit code 0 means every round produced exactly one ledger row; 1 means a failure.
 - Tests: `WithdrawalPolicyTest`, `WithdrawalRequestTest`.
 
+### Member statements (portal downloads, shared with staff)
+- **One builder.** `App\Services\StatementBuilder` returns plain arrays (no HTML): `savingsStatement($member, $from, $to)` (opening balance = ledger before `$from`, transactions in date then id order with a running balance, totals, closing balance; with no dates it is the all-time passbook), `loanStatement($loan)` (terms, dates, status in plain words, each repayment with the balance owed after it, total repaid, remaining balance, never below zero, same rule as `Loan::remaining_balance`), and `accountSummary($member)` (savings balance, outstanding loans with balances, latest 10 savings and repayment entries). Every query is pinned to the member's `sacco_id` and `member_id` with `withoutTenantScope()`, so the result does not depend on who is signed in. Read-only: no ledger or loan writes, and no `refreshStatus()`. The staff passbook (`TenantSavingsController::memberStatement`, all time) uses the same builder, so the two cannot disagree. Tests assert the closing balance equals `Member::savings_balance` and the loan balance equals `Loan::remaining_balance`.
+- **Statement number** `STM-<year>-<sacco id>-<member id>-<yyyymmddHHmmss>`, generated with each statement (with `generated_at`). Not taken from `DocumentSequence`: that counter backs ledger references and must have no gaps, while statements are generated on every preview. The number identifies one generated copy and is recorded in the audit entry.
+- **Portal routes** (GET only, `member_portal` middleware): `/portal/statements` (form, loan list, summary link), `/portal/statements/savings?from&to` (default: the last 3 months), `/portal/statements/loans/{loan}`, `/portal/statements/summary`, each with `/download/{pdf|csv}`. Dates are checked by `StatementPeriodRequest` (Y-m-d, from <= to, not in the future, at most 5 years). A loan in the URL must be one of the signed-in member's paid-out loans, or 404; no route takes a member id.
+- **Files** (`App\Services\StatementExporter`): PDF from `portal/statements/pdf/*` (SACCO name and contacts, member name and number only, period, statement number, generated time, table, totals, footer "This statement is computer generated. Report any difference to your SACCO."); CSV with the same rows, UTF-8 with BOM, every text cell starting with `= + - @`, tab or CR prefixed with an apostrophe, and amounts as plain numbers. Download name is `<statement number>.pdf|csv`. No notes, risk score, decision, guarantor or staff details in any format.
+- **Audit and limits.** Each download writes `statement.downloaded` against the member (label "Member downloaded a statement"; details: statement type, number, period, loan reference, file type, requested by the member). Previews are not audited. Downloads are limited by the `portal-statements` rate limiter (10 per minute per member). Every statement response sends `Cache-Control: no-store, private`; the service worker treats them as page navigations (network only), so they are never cached.
+- **After pulling:** run `composer install` (new dependency). No migrations.
+- Tests: `StatementBuilderTest`, `PortalStatementsTest`, plus the portal statement screens and files in `NoInternalLanguageTest`.
+
 ### Module 9 (Future Work — document, don't build in MVP)
 - MTN MoMo Collections API integration (webhook-based auto-reconciliation).
 - Bank statement API integration.
@@ -252,6 +262,7 @@ Label: `defaulted` (binary) — a loan that went unpaid past the SACCO's defined
 | Members do not see their risk score or decision in the portal | Showing a score without a person to explain it can mislead. Members can ask the SACCO for an explanation instead, which keeps the officer's decision as the decision of record. Revisit with the SACCO and legal review. |
 | Staff accounts are created by administrators and activated by an emailed one-time link | Closed system, no self-registration. The link (`/staff/invite/{token}`, 48 h, single use, hash stored) lets the person set their own password and confirms their address. "Forgot password" (`/forgot-password`, `/reset-password/{token}`, Laravel's password broker, 60 min) answers identically for unknown addresses and works only for active staff of an active SACCO. Mail is configured only through `MAIL_*` in `.env`; sending is synchronous inside try/catch (queue with `MAIL_QUEUE=true`), so a mail failure never blocks sign-in or rolls back an account. Fallback: an administrator can set a temporary password. See `docs/EMAIL_SETUP.md`. |
 | Members are scored only with a recorded consent that allows it | One strict rule with no mode switch. Sample data satisfies it the same way real data does. |
+| Statements are built once and rendered three ways (screen, PDF, CSV) | Staff and member figures come from the same code, so they cannot disagree. dompdf was chosen because it is pure PHP (no wkhtmltopdf or Chrome binary on the server) and supports Laravel 13. |
 | Savings withdrawals from the portal are requests paid out by hand | Keeps money-moving writes with staff, matches how SACCOs pay today, and the ledger row is created only at payout under a lock with every rule re-checked. Rules are per-SACCO settings; defaults are placeholders. |
 
 ---

@@ -10,6 +10,7 @@
     @endif
     <a href="{{ route('portal.withdrawals.create') }}" class="btn btn-brand-outline btn-block-mobile"><i class="bi bi-box-arrow-up me-1"></i> Withdraw savings</a>
     <a href="{{ route('portal.withdrawals.index') }}" class="btn btn-brand-outline btn-block-mobile">My withdrawal requests</a>
+    <a href="{{ route('portal.statements.index') }}" class="btn btn-brand-outline btn-block-mobile"><i class="bi bi-file-earmark-text me-1"></i> Statements</a>
 </div>
 
 <div class="sacco-card">
