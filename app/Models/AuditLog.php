@@ -101,6 +101,7 @@ class AuditLog extends Model
         'withdrawal.approved' => 'Withdrawal request approved',
         'withdrawal.rejected' => 'Withdrawal request rejected',
         'withdrawal.paid' => 'Withdrawal paid out',
+        'statement.downloaded' => 'Member downloaded a statement',
     ];
 
     /**
@@ -163,6 +164,12 @@ class AuditLog extends Model
         'payout_reference' => 'Payout reference',
         'request_reference' => 'Withdrawal request',
         'savings_reference' => 'Savings transaction',
+        'statement_type' => 'Statement',
+        'statement_number' => 'Statement number',
+        'period_from' => 'Period from',
+        'period_to' => 'Period to',
+        'loan_reference' => 'Loan',
+        'format' => 'File type',
     ];
 
     /**

@@ -65,7 +65,7 @@
         <div class="stat-tile">
             <div class="stat-title">Cumulative Deposits</div>
             <div class="stat-value font-monospace" style="color: var(--color-risk-low);">
-                UGX {{ number_format($member->total_deposits, 2) }}
+                UGX {{ number_format($statement['total_deposits'], 2) }}
             </div>
             <div class="stat-desc">Total member savings contributions</div>
         </div>
@@ -74,7 +74,7 @@
         <div class="stat-tile">
             <div class="stat-title">Cumulative Withdrawals</div>
             <div class="stat-value font-monospace" style="color: var(--color-risk-high);">
-                UGX {{ number_format($member->total_withdrawals, 2) }}
+                UGX {{ number_format($statement['total_withdrawals'], 2) }}
             </div>
             <div class="stat-desc">Total savings payouts</div>
         </div>
@@ -129,36 +129,36 @@
                     @foreach($statementTransactions as $txn)
                         <tr>
                             <td>
-                                <div>{{ $txn->transaction_date->format('d M Y') }}</div>
-                                <div style="font-size: 10px; color: var(--color-slate);">{{ $txn->created_at->format('H:i') }}</div>
+                                <div>{{ $txn['date']->format('d M Y') }}</div>
+                                <div style="font-size: 10px; color: var(--color-slate);">{{ $txn['time'] }}</div>
                             </td>
                             <td>
                                 <span class="font-monospace fw-semibold" style="font-size: 12px;">
-                                    {{ $txn->transaction_reference }}
+                                    {{ $txn['reference'] }}
                                 </span>
                             </td>
                             <td>
                                 <div style="font-size: 13px;">
-                                    {{ $txn->notes ?? ($txn->isDeposit() ? 'Savings Deposit' : 'Savings Withdrawal') }}
+                                    {{ $txn['notes'] ?? ($txn['type'] === 'deposit' ? 'Savings Deposit' : 'Savings Withdrawal') }}
                                 </div>
                                 <div style="font-size: 11px; color: var(--color-slate);">
-                                    Via {{ strtoupper(str_replace('_', ' ', $txn->payment_method)) }}
-                                    @if($txn->payment_reference)
-                                        &bull; <code>{{ $txn->payment_reference }}</code>
+                                    Via {{ strtoupper(str_replace('_', ' ', $txn['payment_method'])) }}
+                                    @if($txn['payment_reference'])
+                                        &bull; <code>{{ $txn['payment_reference'] }}</code>
                                     @endif
                                 </div>
                             </td>
-                            <td class="text-end font-monospace" style="color: var(--color-risk-low); font-weight: {{ $txn->isDeposit() ? '700' : 'normal' }};">
-                                {{ $txn->isDeposit() ? number_format($txn->amount, 2) : '—' }}
+                            <td class="text-end font-monospace" style="color: var(--color-risk-low); font-weight: {{ $txn['deposit'] !== null ? '700' : 'normal' }};">
+                                {{ $txn['deposit'] !== null ? number_format($txn['deposit'], 2) : '—' }}
                             </td>
-                            <td class="text-end font-monospace" style="color: var(--color-risk-high); font-weight: {{ $txn->isWithdrawal() ? '700' : 'normal' }};">
-                                {{ $txn->isWithdrawal() ? number_format($txn->amount, 2) : '—' }}
+                            <td class="text-end font-monospace" style="color: var(--color-risk-high); font-weight: {{ $txn['withdrawal'] !== null ? '700' : 'normal' }};">
+                                {{ $txn['withdrawal'] !== null ? number_format($txn['withdrawal'], 2) : '—' }}
                             </td>
                             <td class="text-end font-monospace fw-bold" style="color: var(--color-black); font-size: 13px;">
-                                {{ number_format($txn->computed_balance, 2) }}
+                                {{ number_format($txn['balance'], 2) }}
                             </td>
                             <td class="text-end no-print">
-                                <a href="{{ route('tenant.savings.show', $txn) }}" class="btn btn-sm btn-brand-outline p-1 px-2" title="View Receipt">
+                                <a href="{{ route('tenant.savings.show', $txn['id']) }}" class="btn btn-sm btn-brand-outline p-1 px-2" title="View Receipt">
                                     <i class="bi bi-receipt"></i>
                                 </a>
                             </td>

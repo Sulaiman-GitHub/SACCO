@@ -30,5 +30,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Withdrawal requests and cancellations are limited per member too (wrong passwords have their own, stricter limit)
         RateLimiter::for('portal-withdrawals', fn (Request $request) => Limit::perMinute(6)->by('withdrawals:'.($request->user('member')?->id ?? $request->ip())));
+
+        // Statement downloads (PDF/CSV) are limited per member; on-screen previews are not counted
+        RateLimiter::for('portal-statements', fn (Request $request) => Limit::perMinute(10)->by('statements:'.($request->user('member')?->id ?? $request->ip())));
     }
 }
