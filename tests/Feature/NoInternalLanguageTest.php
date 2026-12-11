@@ -37,7 +37,7 @@ class NoInternalLanguageTest extends TestCase
         '/\bModules? \d/i',
         '/Modules? (Roadmap|Progression)/i',
         '/Architecture/i',
-        '/SYSTEM_ARCHITECTURE|CLAUDE\.md|\.md\b/',
+        '/SYSTEM_ARCHITECTURE|\.md\b/',
         '/\bsacco_id\b|\bmember_id\b|\bloan_id\b|\btenure_months\b|\bscoring_consent\b/',
         '/microservice|heuristic|calibrated|synthetic|champion|logistic|\bAlgorithm\b/i',
         '/\bTenants?\b|\bmulti-?tenan/i',
