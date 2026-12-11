@@ -15,6 +15,7 @@ use App\Models\WithdrawalRequest;
 use App\Notifications\StaffInvitationNotification;
 use App\Notifications\StaffPasswordResetNotification;
 use App\Services\StaffInvitations;
+use App\Services\StatementBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -299,8 +300,36 @@ class NoInternalLanguageTest extends TestCase
         $this->actingAs($this->member->fresh(), 'member');
         Auth::shouldUse('web');
 
-        foreach ([route('portal.dashboard'), route('portal.savings'), route('portal.loans'), route('portal.loan_requests.create'), route('portal.deposits.create'), route('portal.repayments.create', $loan->id), route('portal.payments.show', 'PAY-TEST-0'), route('portal.payments.show', 'PAY-TEST-1'), route('portal.payments.show', 'PAY-TEST-2'), route('portal.consent'), route('portal.password.edit'), route('portal.withdrawals.create'), route('portal.withdrawals.index'), route('portal.withdrawals.show', $withdrawalRequest->id)] as $url) {
+        foreach ([route('portal.dashboard'), route('portal.savings'), route('portal.loans'), route('portal.loan_requests.create'), route('portal.deposits.create'), route('portal.repayments.create', $loan->id), route('portal.payments.show', 'PAY-TEST-0'), route('portal.payments.show', 'PAY-TEST-1'), route('portal.payments.show', 'PAY-TEST-2'), route('portal.consent'), route('portal.password.edit'), route('portal.withdrawals.create'), route('portal.withdrawals.index'), route('portal.withdrawals.show', $withdrawalRequest->id), route('portal.statements.index'), route('portal.statements.savings'), route('portal.statements.loan', $loan->id), route('portal.statements.summary')] as $url) {
             $this->assertCleanPage($url);
+        }
+    }
+
+    public function test_statement_downloads_contain_no_internal_language(): void
+    {
+        $loan = $this->seedActivity();
+        $this->member->forceFill(['portal_enabled' => true, 'portal_must_change_password' => false])->save();
+        $this->actingAs($this->member->fresh(), 'member');
+        Auth::shouldUse('web');
+
+        $builder = app(StatementBuilder::class);
+        $statements = [$builder->savingsStatement($this->member, now()->subMonths(3), now()), $builder->loanStatement($loan), $builder->accountSummary($this->member)];
+
+        foreach ($statements as $statement) {
+            $html = view('portal.statements.pdf.'.$statement['type'], ['statement' => $statement])->render();
+            $this->assertStringNotContainsString('<!--', $html);
+            $this->assertNoInternalLanguage($this->visibleText($html), 'The '.$statement['type'].' PDF');
+        }
+
+        foreach ([route('portal.statements.savings.download', 'csv'), route('portal.statements.loan.download', [$loan->id, 'csv']), route('portal.statements.summary.download', 'csv')] as $url) {
+            $this->assertNoInternalLanguage($this->get($url)->assertOk()->getContent(), $url);
+        }
+    }
+
+    private function assertNoInternalLanguage(string $text, string $where): void
+    {
+        foreach (self::FORBIDDEN as $pattern) {
+            $this->assertSame(0, preg_match($pattern, $text, $hit), "{$where} shows internal language matching {$pattern}: ".($hit[0] ?? ''));
         }
     }
 

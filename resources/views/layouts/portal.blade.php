@@ -62,6 +62,7 @@
             border-top: 3px solid transparent;
         }
         .portal-bottomnav a i { font-size: 20px; line-height: 1; }
+        @media (max-width: 400px) { .portal-bottomnav a { font-size: 10px; letter-spacing: -0.01em; } }
         .portal-bottomnav a.active { color: var(--color-teal); border-top-color: var(--color-green-start); }
 
         .portal-main { padding-top: 16px; padding-bottom: 88px; }
@@ -163,6 +164,7 @@
                 <a href="{{ route('portal.dashboard') }}" class="{{ request()->routeIs('portal.dashboard') ? 'active' : '' }}">Overview</a>
                 <a href="{{ route('portal.savings') }}" class="{{ request()->routeIs('portal.savings') ? 'active' : '' }}">Savings</a>
                 <a href="{{ route('portal.loans') }}" class="{{ request()->routeIs('portal.loans') ? 'active' : '' }}">Loans</a>
+                <a href="{{ route('portal.statements.index') }}" class="{{ request()->routeIs('portal.statements.*') ? 'active' : '' }}">Statements</a>
                 <a href="{{ route('portal.consent') }}" class="{{ request()->routeIs('portal.consent') ? 'active' : '' }}">My consent</a>
                 <a href="{{ route('portal.password.edit') }}" class="{{ request()->routeIs('portal.password.*') ? 'active' : '' }}">Password</a>
             </nav>
@@ -218,6 +220,7 @@
         <a href="{{ route('portal.dashboard') }}" class="{{ request()->routeIs('portal.dashboard') ? 'active' : '' }}"><i class="bi bi-house-door"></i>Home</a>
         <a href="{{ route('portal.savings') }}" class="{{ request()->routeIs('portal.savings') ? 'active' : '' }}"><i class="bi bi-wallet2"></i>Savings</a>
         <a href="{{ route('portal.loans') }}" class="{{ request()->routeIs('portal.loans') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i>Loans</a>
+        <a href="{{ route('portal.statements.index') }}" class="{{ request()->routeIs('portal.statements.*') ? 'active' : '' }}"><i class="bi bi-file-earmark-text"></i>Statements</a>
         <a href="{{ route('portal.consent') }}" class="{{ request()->routeIs('portal.consent') ? 'active' : '' }}"><i class="bi bi-shield-check"></i>Consent</a>
         <a href="{{ route('portal.password.edit') }}" class="{{ request()->routeIs('portal.password.*') ? 'active' : '' }}"><i class="bi bi-key"></i>Password</a>
     </nav>

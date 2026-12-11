@@ -7,6 +7,7 @@ use App\Http\Controllers\Portal\PortalAuthController;
 use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\Portal\PortalLoanRequestController;
 use App\Http\Controllers\Portal\PortalPaymentController;
+use App\Http\Controllers\Portal\PortalStatementController;
 use App\Http\Controllers\Portal\PortalWithdrawalController;
 use App\Http\Controllers\SuperAdmin\SuperAdminController;
 use App\Http\Controllers\Tenant\TenantAuditLogController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Tenant\TenantStaffController;
 use App\Http\Controllers\Tenant\TenantWithdrawalPolicyController;
 use App\Http\Controllers\Tenant\TenantWithdrawalRequestController;
 use App\Http\Controllers\Webhooks\FlutterwaveWebhookController;
+use App\Services\StatementExporter;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -96,6 +98,15 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/payments/{payment}', [PortalPaymentController::class, 'show'])->name('payments.show');
         Route::get('/payments/{payment}/status', [PortalPaymentController::class, 'status'])->name('payments.status');
         Route::get('/consent', [PortalController::class, 'consent'])->name('consent');
+
+        // Statements: on-screen previews, plus PDF/CSV downloads (audited and throttled per member)
+        Route::get('/statements', [PortalStatementController::class, 'index'])->name('statements.index');
+        Route::get('/statements/savings', [PortalStatementController::class, 'savings'])->name('statements.savings');
+        Route::get('/statements/savings/download/{format}', [PortalStatementController::class, 'downloadSavings'])->whereIn('format', StatementExporter::FORMATS)->middleware('throttle:portal-statements')->name('statements.savings.download');
+        Route::get('/statements/loans/{loan}', [PortalStatementController::class, 'loan'])->whereNumber('loan')->name('statements.loan');
+        Route::get('/statements/loans/{loan}/download/{format}', [PortalStatementController::class, 'downloadLoan'])->whereNumber('loan')->whereIn('format', StatementExporter::FORMATS)->middleware('throttle:portal-statements')->name('statements.loan.download');
+        Route::get('/statements/summary', [PortalStatementController::class, 'summary'])->name('statements.summary');
+        Route::get('/statements/summary/download/{format}', [PortalStatementController::class, 'downloadSummary'])->whereIn('format', StatementExporter::FORMATS)->middleware('throttle:portal-statements')->name('statements.summary.download');
         Route::post('/consent-requests', [PortalController::class, 'storeConsentRequest'])->name('consent_requests.store');
     });
 });

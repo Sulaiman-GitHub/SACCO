@@ -4,8 +4,9 @@
 @section('page_title', 'My loans')
 
 @section('content')
-<div class="mb-3">
+<div class="mb-3 d-flex gap-2 flex-wrap">
     <a href="{{ route('portal.loan_requests.create') }}" class="btn btn-brand-primary btn-block-mobile"><i class="bi bi-plus-lg me-1"></i> Request a loan</a>
+    <a href="{{ route('portal.statements.index') }}" class="btn btn-brand-outline btn-block-mobile"><i class="bi bi-file-earmark-text me-1"></i> Statements</a>
 </div>
 
 @forelse($loans as $loan)
@@ -40,6 +41,10 @@
                     <div class="text-muted">Reason given by the SACCO: {{ $loan->rejection_reason }}</div>
                 @endif
             </div>
+        @endif
+
+        @if($loan->disbursed_at)
+            <a href="{{ route('portal.statements.loan', $loan->id) }}" class="btn btn-brand-outline btn-block-mobile mb-3"><i class="bi bi-file-earmark-text me-1"></i> Loan statement</a>
         @endif
 
         @if(($canPayOnline ?? false) && $loan->canAcceptRepayment())

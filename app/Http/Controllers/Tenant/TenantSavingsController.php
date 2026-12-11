@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSavingsRequest;
 use App\Models\Member;
 use App\Models\Saving;
+use App\Services\StatementBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -130,33 +131,20 @@ class TenantSavingsController extends Controller
     }
 
     /**
-     * Display a member's complete chronological savings statement / passbook.
+     * Display a member's complete chronological savings statement / passbook (all time).
+     * Built by StatementBuilder, the same code behind the member portal statements.
      */
-    public function memberStatement(Member $member): View
+    public function memberStatement(Member $member, StatementBuilder $statements): View
     {
         $this->ensureMemberTenantOwnership($member);
 
-        $transactions = Saving::forMember($member->id)
-            ->orderBy('transaction_date', 'asc')
-            ->orderBy('id', 'asc')
-            ->with('recorder')
-            ->get();
+        $statement = $statements->savingsStatement($member);
 
-        // Calculate chronological running balance
-        $runningBalance = 0;
-        foreach ($transactions as $txn) {
-            if ($txn->isDeposit()) {
-                $runningBalance += (float) $txn->amount;
-            } else {
-                $runningBalance -= (float) $txn->amount;
-            }
-            $txn->computed_balance = $runningBalance;
-        }
+        // Newest first on screen; each row keeps the balance computed in date order
+        $statementTransactions = collect($statement['transactions'])->reverse()->values();
+        $runningBalance = $statement['closing_balance'];
 
-        // Reverse for display so newest appears at top, but with calculated historical balances intact
-        $statementTransactions = $transactions->reverse();
-
-        return view('tenant.savings.statement', compact('member', 'statementTransactions', 'runningBalance'));
+        return view('tenant.savings.statement', compact('member', 'statement', 'statementTransactions', 'runningBalance'));
     }
 
     /**
